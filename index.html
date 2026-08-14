@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>rodatipWELCOME | Moje Strony</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;600;800;900&display=swap');
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #000000;
+      color: #ffffff;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .pixel-welcome {
+      font-family: 'Inter', sans-serif;
+      font-weight: 900;
+      letter-spacing: -1px;
+    }
+
+    /* Orange Starfield Canvas */
+    #starfieldCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Card matching the drawing (obraz_2.png) */
+    .sketch-card {
+      background: #09090b;
+      border: 3px solid #27272a;
+      border-radius: 28px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: all 0.25s ease;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+    }
+
+    .sketch-card:hover {
+      border-color: #ff7700;
+      transform: translateY(-6px);
+      box-shadow: 0 12px 35px rgba(255, 119, 0, 0.25);
+    }
+
+    /* Preview box top section of card */
+    .card-preview-area {
+      height: 170px;
+      background: radial-gradient(circle at center, #18181b 0%, #09090b 100%);
+      border-bottom: 3px solid #27272a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .sketch-card:hover .card-preview-area {
+      border-bottom-color: #ff7700;
+    }
+
+    /* Bottom double bars from drawing */
+    .card-bar-1 {
+      border-bottom: 2px solid #27272a;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 15px;
+      color: #ffffff;
+      background: #121215;
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+
+    .card-bar-2 {
+      padding: 8px 16px;
+      font-size: 12px;
+      color: #a1a1aa;
+      background: #09090b;
+      text-align: center;
+      font-family: monospace;
+    }
+
+    /* Pill button from sketch */
+    .grzetx-pill-btn {
+      border: 3px solid #ffffff;
+      background: #000000;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 18px;
+      padding: 10px 28px;
+      border-radius: 9999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+    }
+
+    .grzetx-pill-btn:hover {
+      border-color: #ff7700;
+      color: #ff7700;
+      box-shadow: 0 0 25px rgba(255, 119, 0, 0.6);
+      transform: scale(1.05);
+    }
+
+    /* 3D Stage Container */
+    .scene-3d {
+      width: 220px;
+      height: 220px;
+      perspective: 1000px;
+      margin: 0 auto;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .scene-3d:active {
+      cursor: grabbing;
+    }
+
+    .jumper-3d {
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.1s ease-out;
+      position: relative;
+    }
+
+    .jumper-3d.jumping {
+      animation: gdBounce 0.52s cubic-bezier(0.36, 0, 0.66, 1) infinite alternate;
+    }
+
+    @keyframes gdBounce {
+      0% {
+        transform: translateY(0px) scaleY(1) scaleX(1);
+      }
+      100% {
+        transform: translateY(-110px) scaleY(0.92) scaleX(1.06);
+      }
+    }
+
+    .cube-3d {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transform: rotateX(-14deg) rotateY(0deg);
+    }
+
+    .cube-3d.auto-spin-fast {
+      animation: spinHorizontal 1.8s linear infinite;
+    }
+
+    @keyframes spinHorizontal {
+      0% {
+        transform: rotateX(-14deg) rotateY(0deg);
+      }
+      100% {
+        transform: rotateX(-14deg) rotateY(360deg);
+      }
+    }
+
+    .face-3d {
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      border-radius: 18px;
+      backface-visibility: visible;
+      box-shadow: 0 0 35px rgba(255, 119, 0, 0.45), inset 0 0 20px rgba(0, 0, 0, 0.85);
+      overflow: hidden;
+      background: #000;
+    }
+
+    .face-front  { transform: rotateY(0deg) translateZ(110px); }
+    .face-back   { transform: rotateY(180deg) translateZ(110px); }
+    .face-right  { transform: rotateY(90deg) translateZ(110px); }
+    .face-left   { transform: rotateY(-90deg) translateZ(110px); }
+    .face-top    { transform: rotateX(90deg) translateZ(110px); }
+    .face-bottom { transform: rotateX(-90deg) translateZ(110px); }
+
+    .face-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .close-x-btn {
+      position: fixed;
+      top: 28px;
+      right: 28px;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 3px solid #ffffff;
+      background: rgba(0, 0, 0, 0.8);
+      color: #ffffff;
+      font-size: 26px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+      z-index: 100;
+    }
+
+    .close-x-btn:hover {
+      transform: scale(1.1) rotate(90deg);
+      border-color: #ff7700;
+      color: #ff7700;
+      box-shadow: 0 0 25px rgba(255, 119, 0, 0.8);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-orange-500 selection:text-black relative overflow-x-hidden bg-black">
+
+  <!-- Animated Orange Starfield Canvas -->
+  <canvas id="starfieldCanvas"></canvas>
+
+  <!-- HEADER: rodatipWELCOME & GrzeTX Test Button -->
+  <header class="pt-8 pb-4 px-6 md:px-12 max-w-6xl mx-auto w-full relative z-10 flex items-center justify-between">
+    <h1 class="pixel-welcome text-3xl md:text-5xl font-black tracking-tight text-white">
+      rodatipWELCOME
+    </h1>
+
+    <button 
+      id="openModalBtn"
+      class="grzetx-pill-btn"
+      title="Otwórz GrzeTX Test 3D"
+    >
+      GrzeTX Test
+    </button>
+  </header>
+
+  <!-- MAIN GRID: 4 Website Cards (Matching Sketch) -->
+  <main class="max-w-6xl mx-auto w-full px-6 md:px-12 py-8 flex-1 relative z-10">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+      
+      <!-- CARD 1 -->
+      <div class="sketch-card group cursor-pointer" onclick="window.open('https://www.rodsullivanofficial.github.io/rodatip21', '_blank')">
+        <div class="card-preview-area">
+          <span class="text-6xl group-hover:scale-110 transition-transform">🟧</span>
+        </div>
+        <div class="card-bar-1">
+          rodatip21 MAIN SITE
+        </div>
+        <div class="card-bar-2">
+          rodatip21.pl
+        </div>
+      </div>
+
+      <!-- CARD 2 -->
+      <div class="sketch-card group cursor-pointer" onclick="window.open('https://rodsullivanofficial.github.io/dimenthiagames', '_blank')">
+        <div class="card-preview-area">
+          <span class="text-6xl group-hover:scale-110 transition-transform">🌐</span>
+        </div>
+        <div class="card-bar-1">
+          Dimenthia Games
+        </div>
+        <div class="card-bar-2">
+          www.dimenthiagames.com
+        </div>
+      </div>
+
+      <!-- CARD 3 -->
+      <div class="sketch-card group cursor-pointer" onclick="window.open('https://rodsullivanofficial.github.io/rodtv', '_blank')">
+        <div class="card-preview-area">
+          <span class="text-6xl group-hover:scale-110 transition-transform">🎮</span>
+        </div>
+        <div class="card-bar-1">
+          RodTV
+        </div>
+        <div class="card-bar-2">
+          www.rod.tv
+        </div>
+      </div>
+
+      <!-- CARD 4 -->
+      <div class="sketch-card group cursor-pointer" onclick="window.open('https://rodsullivanofficial.github.io/rodeoradio', '_blank')">
+        <div class="card-preview-area">
+          <span class="text-6xl group-hover:scale-110 transition-transform">🛠️</span>
+        </div>
+        <div class="card-bar-1">
+          RodeoRadio
+        </div>
+        <div class="card-bar-2">
+          www.rodeoradio.pl
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="py-6 text-center text-xs text-zinc-500 relative z-10">
+    <p>© 2026 rodatipWELCOME • Geometry Dash 3D</p>
+  </footer>
+
+  <!-- MODAL / PEŁNOEKRANOWA STREFA (DOKŁADNIE JAK NA RYSUNKU - CZYSTA) -->
+  <div 
+    id="grzetxModal" 
+    class="fixed inset-0 bg-black z-50 flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300 overflow-hidden select-none"
+  >
+    <!-- PRZYCISK 'X' W PRAWYM GÓRNYM ROGU -->
+    <button 
+      id="closeModalBtn"
+      class="close-x-btn"
+      title="Zamknij (X)"
+    >
+      ✕
+    </button>
+
+    <!-- PRZYCISK ODDTWARZANIA ORYGINALNEJ MUZYKI GD -->
+    <button 
+      id="audioToggleBtn"
+      class="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 bg-orange-600 hover:bg-orange-500 text-white font-extrabold py-3 px-6 rounded-full border-2 border-white shadow-lg transition-all flex items-center gap-2 cursor-pointer"
+    >
+      <span id="audioIcon">🎵</span> <span id="audioText">Włącz muzykę GD</span>
+    </button>
+
+    <!-- WYŚRODKOWANA KOSTKA 3D -->
+    <div class="relative z-10 flex items-center justify-center w-full h-full" id="stageContainer">
+      <div class="scene-3d" id="scene3d">
+        <div class="jumper-3d" id="jumper3d">
+          <div class="cube-3d auto-spin-fast" id="cube3d">
+            
+            <div class="face-3d face-front">
+              <svg class="face-svg" viewBox="0 0 100 100" id="svgFront"></svg>
+            </div>
+            <div class="face-3d face-back">
+              <svg class="face-svg" viewBox="0 0 100 100" id="svgBack"></svg>
+            </div>
+            <div class="face-3d face-right">
+              <svg class="face-svg" viewBox="0 0 100 100" id="svgRight"></svg>
+            </div>
+            <div class="face-3d face-left">
+              <svg class="face-svg" viewBox="0 0 100 100" id="svgLeft"></svg>
+            </div>
+            <div class="face-3d face-top">
+              <svg class="face-svg" viewBox="0 0 100 100" id="svgTop"></svg>
+            </div>
+            <div class="face-3d face-bottom">
+              <svg class="face-svg" viewBox="0 0 100 100" id="svgBottom"></svg>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Official Geometry Dash Practice Mode Audio Stream (Stay Inside Me) -->
+  <audio id="realGdAudio" loop preload="auto">
+    <source src="https://raw.githubusercontent.com/boudji-ludwig-pett/cnam-geometry-dash/main/Assets/Resources/Musics/StayInsideMe.mp3" type="audio/mpeg">
+    <source src="https://audio.ngfiles.com/535000/535331_OcularNebula---Stay-Inside-M.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    // 1. STARFIELD CANVAS (Czarne tło z pomarańczowymi gwiazdkami)
+    const starCanvas = document.getElementById('starfieldCanvas');
+    const ctx = starCanvas.getContext('2d');
+    let stars = [];
+
+    function resizeStarfield() {
+      starCanvas.width = window.innerWidth;
+      starCanvas.height = window.innerHeight;
+      initStars();
+    }
+
+    function initStars() {
+      stars = [];
+      const count = Math.floor((starCanvas.width * starCanvas.height) / 6000);
+      const orangeShades = ['#ff6600', '#ff8800', '#ffaa00', '#ffcc00', '#ff4400', '#ffffff'];
+
+      for (let i = 0; i < count; i++) {
+        stars.push({
+          x: Math.random() * starCanvas.width,
+          y: Math.random() * starCanvas.height,
+          radius: Math.random() * 1.8 + 0.4,
+          color: orangeShades[Math.floor(Math.random() * orangeShades.length)],
+          alpha: Math.random(),
+          speed: Math.random() * 0.02 + 0.005,
+          dir: Math.random() > 0.5 ? 1 : -1
+        });
+      }
+    }
+
+    function animateStars() {
+      ctx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, starCanvas.width, starCanvas.height);
+
+      for (let s of stars) {
+        s.alpha += s.speed * s.dir;
+        if (s.alpha >= 1) { s.alpha = 1; s.dir = -1; }
+        if (s.alpha <= 0.1) { s.alpha = 0.1; s.dir = 1; }
+
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+        ctx.globalAlpha = s.alpha;
+        ctx.fillStyle = s.color;
+        ctx.shadowBlur = s.radius > 1.2 ? 8 : 0;
+        ctx.shadowColor = s.color;
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1.0;
+      requestAnimationFrame(animateStars);
+    }
+
+    window.addEventListener('resize', resizeStarfield);
+    resizeStarfield();
+    animateStars();
+
+    // 2. GEOMETRY DASH CUBE TEXTURES
+    function getGdFaceSvg() {
+      return `
+        <rect x="2" y="2" width="96" height="96" rx="14" fill="#FF6600" stroke="#000000" stroke-width="7"/>
+        <circle cx="12" cy="12" r="3" fill="#000000"/>
+        <circle cx="88" cy="12" r="3" fill="#000000"/>
+        <circle cx="12" cy="88" r="3" fill="#000000"/>
+        <circle cx="88" cy="88" r="3" fill="#000000"/>
+        <rect x="18" y="18" width="64" height="64" rx="10" fill="#FFCC00" stroke="#000000" stroke-width="6"/>
+        <g fill="#000000" stroke="#000000" stroke-width="2">
+          <rect x="28" y="30" width="16" height="22" rx="4"/>
+          <rect x="56" y="30" width="16" height="22" rx="4"/>
+        </g>
+        <rect x="31" y="33" width="5" height="6" rx="1" fill="#FFFFFF"/>
+        <rect x="59" y="33" width="5" height="6" rx="1" fill="#FFFFFF"/>
+        <g>
+          <rect x="30" y="60" width="40" height="14" rx="4" fill="#000000"/>
+          <rect x="34" y="62" width="8" height="5" rx="1" fill="#FFFFFF"/>
+          <rect x="46" y="62" width="8" height="5" rx="1" fill="#FFFFFF"/>
+          <rect x="58" y="62" width="8" height="5" rx="1" fill="#FFFFFF"/>
+        </g>
+      `;
+    }
+
+    function getGdTopSvg() {
+      return `
+        <rect x="2" y="2" width="96" height="96" rx="14" fill="#FF6600" stroke="#000000" stroke-width="7"/>
+        <rect x="18" y="18" width="64" height="64" rx="8" fill="#111111" stroke="#000000" stroke-width="5"/>
+        <circle cx="50" cy="50" r="22" fill="#FFCC00" stroke="#000000" stroke-width="4"/>
+        <circle cx="50" cy="50" r="10" fill="#FF6600"/>
+      `;
+    }
+
+    function getGdBottomSvg() {
+      return `
+        <rect x="2" y="2" width="96" height="96" rx="14" fill="#18181b" stroke="#000000" stroke-width="7"/>
+        <path d="M 10 10 L 90 90 M 90 10 L 10 90" stroke="#FF6600" stroke-width="6"/>
+        <rect x="30" y="30" width="40" height="40" rx="6" fill="#FF6600" stroke="#000000" stroke-width="4"/>
+      `;
+    }
+
+    function applyCubeTextures() {
+      const faceSvg = getGdFaceSvg();
+      const topSvg = getGdTopSvg();
+      const bottomSvg = getGdBottomSvg();
+
+      document.getElementById('svgFront').innerHTML = faceSvg;
+      document.getElementById('svgBack').innerHTML = faceSvg;
+      document.getElementById('svgLeft').innerHTML = faceSvg;
+      document.getElementById('svgRight').innerHTML = faceSvg;
+      document.getElementById('svgTop').innerHTML = topSvg;
+      document.getElementById('svgBottom').innerHTML = bottomSvg;
+    }
+
+    // 3. AUDIO MANAGEMENT (BEZ 8-BITOWEGO GENERATORA)
+    const realAudio = document.getElementById('realGdAudio');
+    const audioToggleBtn = document.getElementById('audioToggleBtn');
+    const audioIcon = document.getElementById('audioIcon');
+    const audioText = document.getElementById('audioText');
+    let isAudioPlaying = false;
+
+    function updateAudioBtnUI() {
+      if (!realAudio.paused) {
+        audioIcon.textContent = '🔊';
+        audioText.textContent = 'Muzyka GD: Włączona';
+        audioToggleBtn.classList.remove('bg-orange-600', 'hover:bg-orange-500');
+        audioToggleBtn.classList.add('bg-green-600', 'hover:bg-green-500');
+      } else {
+        audioIcon.textContent = '🔇';
+        audioText.textContent = 'Włącz muzykę GD';
+        audioToggleBtn.classList.remove('bg-green-600', 'hover:bg-green-500');
+        audioToggleBtn.classList.add('bg-orange-600', 'hover:bg-orange-500');
+      }
+    }
+
+    function toggleAudio() {
+      if (realAudio.paused) {
+        realAudio.play().then(() => {
+          isAudioPlaying = true;
+          updateAudioBtnUI();
+        }).catch(err => {
+          console.warn("Odtwarzanie audio zablokowane przez przeglądarkę:", err);
+        });
+      } else {
+        realAudio.pause();
+        isAudioPlaying = false;
+        updateAudioBtnUI();
+      }
+    }
+
+    audioToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleAudio();
+    });
+
+    // 4. MODAL CONTROL
+    const openModalBtn = document.getElementById('openModalBtn');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const grzetxModal = document.getElementById('grzetxModal');
+    const jumper3d = document.getElementById('jumper3d');
+    const cube3d = document.getElementById('cube3d');
+    const scene3d = document.getElementById('scene3d');
+
+    function openGdModal() {
+      grzetxModal.classList.remove('opacity-0', 'pointer-events-none');
+      jumper3d.classList.add('jumping');
+      
+      // Proba automatycznego odtworzenia oryginalnego MP3
+      realAudio.play().then(() => {
+        isAudioPlaying = true;
+        updateAudioBtnUI();
+      }).catch(() => {
+        // Zablokowane autoplay - uzytkownik moze kliknac przycisk na dole
+        updateAudioBtnUI();
+      });
+    }
+
+    function closeGdModal() {
+      grzetxModal.classList.add('opacity-0', 'pointer-events-none');
+      jumper3d.classList.remove('jumping');
+      realAudio.pause();
+      realAudio.currentTime = 0;
+      isAudioPlaying = false;
+      updateAudioBtnUI();
+    }
+
+    openModalBtn.addEventListener('click', openGdModal);
+    closeModalBtn.addEventListener('click', closeGdModal);
+
+    // 5. MOUSE & TOUCH 3D ROTATION
+    let isDragging = false;
+    let previousMouseX = 0;
+    let previousMouseY = 0;
+    let currentRotX = -14;
+    let currentRotY = 0;
+
+    scene3d.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      previousMouseX = e.clientX;
+      previousMouseY = e.clientY;
+      cube3d.classList.remove('auto-spin-fast');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      const deltaX = e.clientX - previousMouseX;
+      const deltaY = e.clientY - previousMouseY;
+
+      currentRotY += deltaX * 0.85;
+      currentRotX -= deltaY * 0.85;
+      currentRotX = Math.max(-65, Math.min(65, currentRotX));
+
+      cube3d.style.transform = `rotateX(${currentRotX}deg) rotateY(${currentRotY}deg)`;
+      previousMouseX = e.clientX;
+      previousMouseY = e.clientY;
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (isDragging) {
+        isDragging = false;
+        cube3d.style.transform = '';
+        cube3d.classList.add('auto-spin-fast');
+      }
+    });
+
+    scene3d.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        isDragging = true;
+        previousMouseX = e.touches[0].clientX;
+        previousMouseY = e.touches[0].clientY;
+        cube3d.classList.remove('auto-spin-fast');
+      }
+    });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!isDragging || e.touches.length !== 1) return;
+      const deltaX = e.touches[0].clientX - previousMouseX;
+      const deltaY = e.touches[0].clientY - previousMouseY;
+
+      currentRotY += deltaX * 0.85;
+      currentRotX -= deltaY * 0.85;
+      currentRotX = Math.max(-65, Math.min(65, currentRotX));
+
+      cube3d.style.transform = `rotateX(${currentRotX}deg) rotateY(${currentRotY}deg)`;
+      previousMouseX = e.touches[0].clientX;
+      previousMouseY = e.touches[0].clientY;
+    });
+
+    window.addEventListener('touchend', () => {
+      if (isDragging) {
+        isDragging = false;
+        cube3d.style.transform = '';
+        cube3d.classList.add('auto-spin-fast');
+      }
+    });
+
+    window.onload = function() {
+      applyCubeTextures();
+    };
+  </script>
+</body>
+</html>
